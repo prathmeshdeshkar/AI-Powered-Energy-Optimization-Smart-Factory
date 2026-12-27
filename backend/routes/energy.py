@@ -1,0 +1,303 @@
+import os
+import sys
+
+from datetime import datetime, timedelta
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from datetime import datetime
+import random
+
+from database import SessionLocal
+from models import Machine, EnergyReading, EnergyAlert
+from pydantic import BaseModel, Field
+
+
+# Import ML prediction module
+PROJECT_ROOT = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
+
+PREDICTION_PATH = os.path.join(
+    PROJECT_ROOT,
+    "ml-model",
+    "prediction"
+)
+
+sys.path.insert(0, PREDICTION_PATH)
+
+from energy_prediction import predict_energy
+from anomaly_prediction import detect_anomaly
+
+router = APIRouter()
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+# Generate and save energy readings
+@router.get("/")
+def get_energy(db: Session = Depends(get_db)):
+    machines = db.query(Machine).all()
+    readings = []
+
+    for machine in machines:
+        power = round(random.uniform(5, 25), 2)
+        voltage = round(random.uniform(210, 240), 2)
+        current = round(power * 1000 / voltage, 2)
+
+        reading = EnergyReading(
+            machine_id=machine.id,
+            voltage=voltage,
+            current=current,
+            power_kw=power,
+            energy_kwh=power
+        )
+
+        db.add(reading)
+
+        readings.append({
+            "machine_id": machine.id,
+            "machine_name": machine.name,
+            "voltage": voltage,
+            "current": current,
+            "power_kw": power,
+            "energy_kwh": power,
+            "status": machine.status,
+            "timestamp": datetime.now().isoformat()
+        })
+
+    db.commit()
+
+    return readings
+
+
+# Energy summary
+@router.get("/summary")
+def energy_summary(db: Session = Depends(get_db)):
+    machines = db.query(Machine).count()
+
+    total_power = sum(
+        reading.power_kw or 0
+        for reading in db.query(EnergyReading).all()
+    )
+
+    return {
+        "total_power_kw": round(total_power, 2),
+        "machine_count": machines,
+        "timestamp": datetime.now().isoformat()
+    }
+
+
+@router.get("/predict/{machine_id}")
+def predict_machine_energy(
+    machine_id: int,
+    db: Session = Depends(get_db)
+):
+    machine = db.query(Machine).filter(
+        Machine.id == machine_id
+    ).first()
+
+    if not machine:
+        return {"error": "Machine not found"}
+
+    # Fetch the latest 3 historical readings
+    latest_readings = db.query(EnergyReading).filter(
+        EnergyReading.machine_id == machine_id
+    ).order_by(
+        EnergyReading.timestamp.desc()
+    ).limit(3).all()
+
+    if len(latest_readings) < 3:
+        return {"error": "At least 3 readings are required"}
+
+    # Arrange readings from oldest to newest
+    latest_readings.reverse()
+
+    power_lag_1 = latest_readings[-1].power_kw
+    power_lag_2 = latest_readings[-2].power_kw
+    power_lag_3 = latest_readings[-3].power_kw
+
+    rolling_mean = (
+        power_lag_1 + power_lag_2 + power_lag_3
+    ) / 3
+
+    # Predict the next 5-minute interval
+    next_timestamp = (
+        latest_readings[-1].timestamp
+        + timedelta(minutes=5)
+    )
+
+    predicted_power = predict_energy(
+        hour=next_timestamp.hour,
+        minute=next_timestamp.minute,
+        power_lag_1=power_lag_1,
+        power_lag_2=power_lag_2,
+        power_lag_3=power_lag_3,
+        power_rolling_mean_3=rolling_mean
+    )
+
+    return {
+        "machine_id": machine.id,
+        "machine_name": machine.name,
+        "latest_actual_power_kw": power_lag_1,
+        "predicted_power_kw": predicted_power,
+        "prediction_for": next_timestamp.isoformat(),
+        "message": "Next 5-minute energy prediction generated successfully"
+    }
+
+
+
+
+
+
+class EnergyReadingInput(BaseModel):
+    machine_id: int
+    voltage: float = Field(gt=0)
+    current: float = Field(ge=0)
+    power_kw: float = Field(ge=0)
+    energy_kwh: float = Field(ge=0)
+    timestamp: datetime
+
+
+@router.post("/ingest")
+def ingest_energy_reading(
+    reading_data: EnergyReadingInput,
+    db: Session = Depends(get_db)
+):
+    machine = db.query(Machine).filter(
+        Machine.id == reading_data.machine_id
+    ).first()
+
+    if not machine:
+        return {"error": "Machine not found"}
+
+    reading = EnergyReading(
+        machine_id=reading_data.machine_id,
+        voltage=reading_data.voltage,
+        current=reading_data.current,
+        power_kw=reading_data.power_kw,
+        energy_kwh=reading_data.energy_kwh,
+        timestamp=reading_data.timestamp
+    )
+
+    db.add(reading)
+    db.commit()
+    db.refresh(reading)
+
+    return {
+        "message": "Energy reading saved successfully",
+        "reading_id": reading.id,
+        "machine_id": reading.machine_id,
+        "power_kw": reading.power_kw
+    }
+
+
+@router.get("/anomaly/{machine_id}")
+def detect_machine_anomalies(
+    machine_id: int,
+    db: Session = Depends(get_db)
+):
+    machine = db.query(Machine).filter(
+        Machine.id == machine_id
+    ).first()
+
+    if not machine:
+        return {"error": "Machine not found"}
+
+    readings = db.query(EnergyReading).filter(
+        EnergyReading.machine_id == machine_id,
+        EnergyReading.timestamp >= datetime(2026, 12, 1, 0, 0),
+        EnergyReading.timestamp < datetime(2026, 12, 2, 0, 0)
+    ).order_by(
+        EnergyReading.timestamp.asc()
+    ).all()
+
+    if not readings:
+        return {"error": "No energy readings found"}
+
+    results = []
+
+    for reading in readings:
+        status = detect_anomaly(
+            voltage=reading.voltage,
+            power_kw=reading.power_kw,
+            energy_kwh=reading.energy_kwh
+        )
+
+        results.append({
+            "reading_id": reading.id,
+            "timestamp": reading.timestamp.isoformat(),
+            "power_kw": reading.power_kw,
+            "status": status
+        })
+
+    anomaly_count = sum(
+        1 for item in results
+        if item["status"] == "Anomaly"
+    )
+
+    return {
+        "machine_id": machine.id,
+        "machine_name": machine.name,
+        "total_readings_checked": len(results),
+        "normal_readings": len(results) - anomaly_count,
+        "anomalies_detected": anomaly_count,
+        "results": results
+    }
+
+@router.get("/alerts/{machine_id}")
+def get_machine_alerts(
+    machine_id: int,
+    db: Session = Depends(get_db)
+):
+    machine = db.query(Machine).filter(
+        Machine.id == machine_id
+    ).first()
+
+    if not machine:
+        return {"error": "Machine not found"}
+
+    # Use the same dataset used to verify anomaly detection
+    readings = db.query(EnergyReading).filter(
+        EnergyReading.machine_id == machine_id,
+        EnergyReading.timestamp >= datetime(2026, 12, 1, 0, 0),
+        EnergyReading.timestamp < datetime(2026, 12, 2, 0, 0)
+    ).order_by(
+        EnergyReading.timestamp.asc()
+    ).all()
+
+    alerts = []
+
+    for reading in readings:
+        status = detect_anomaly(
+            voltage=reading.voltage,
+            power_kw=reading.power_kw,
+            energy_kwh=reading.energy_kwh
+        )
+
+        if status == "Anomaly":
+            alerts.append({
+                "reading_id": reading.id,
+                "machine_id": machine.id,
+                "machine_name": machine.name,
+                "timestamp": reading.timestamp.isoformat(),
+                "power_kw": reading.power_kw,
+                "severity": "Warning",
+                "alert_type": "Abnormal Energy Consumption",
+                "message": (
+                    f"Anomalous energy reading detected "
+                    f"for {machine.name}"
+                )
+            })
+
+    return {
+        "machine_id": machine.id,
+        "machine_name": machine.name,
+        "total_alerts": len(alerts),
+        "alerts": alerts
+    }
