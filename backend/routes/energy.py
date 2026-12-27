@@ -250,6 +250,7 @@ def detect_machine_anomalies(
         "results": results
     }
 
+
 @router.get("/alerts/{machine_id}")
 def get_machine_alerts(
     machine_id: int,
@@ -262,7 +263,6 @@ def get_machine_alerts(
     if not machine:
         return {"error": "Machine not found"}
 
-    # Use the same dataset used to verify anomaly detection
     readings = db.query(EnergyReading).filter(
         EnergyReading.machine_id == machine_id,
         EnergyReading.timestamp >= datetime(2026, 12, 1, 0, 0),
@@ -271,7 +271,7 @@ def get_machine_alerts(
         EnergyReading.timestamp.asc()
     ).all()
 
-    alerts = []
+    saved_alerts = []
 
     for reading in readings:
         status = detect_anomaly(
@@ -281,23 +281,120 @@ def get_machine_alerts(
         )
 
         if status == "Anomaly":
-            alerts.append({
-                "reading_id": reading.id,
-                "machine_id": machine.id,
-                "machine_name": machine.name,
-                "timestamp": reading.timestamp.isoformat(),
-                "power_kw": reading.power_kw,
-                "severity": "Warning",
-                "alert_type": "Abnormal Energy Consumption",
-                "message": (
-                    f"Anomalous energy reading detected "
-                    f"for {machine.name}"
-                )
-            })
+
+            existing_alert = db.query(EnergyAlert).filter(
+                EnergyAlert.reading_id == reading.id
+            ).first()
+
+            if existing_alert:
+                saved_alerts.append(existing_alert)
+                continue
+
+            new_alert = EnergyAlert(
+                machine_id=machine.id,
+                reading_id=reading.id,
+                alert_type="Abnormal Energy Consumption",
+                severity="Warning",
+                message=f"Anomalous energy reading detected for {machine.name}",
+                occurred_at=reading.timestamp,
+                is_acknowledged=False
+            )
+
+            db.add(new_alert)
+            db.flush()
+
+            saved_alerts.append(new_alert)
+
+    db.commit()
+
+    return {
+        "machine_id": machine.id,
+        "machine_name": machine.name,
+        "total_alerts": len(saved_alerts),
+        "alerts": [
+            {
+                "alert_id": alert.id,
+                "reading_id": alert.reading_id,
+                "alert_type": alert.alert_type,
+                "severity": alert.severity,
+                "message": alert.message,
+                "occurred_at": alert.occurred_at.isoformat(),
+                "is_acknowledged": alert.is_acknowledged
+            }
+            for alert in saved_alerts
+        ]
+    }
+
+@router.put("/alerts/acknowledge/{alert_id}")
+def acknowledge_alert(
+    alert_id: int,
+    db: Session = Depends(get_db)
+):
+    alert = db.query(EnergyAlert).filter(
+        EnergyAlert.id == alert_id
+    ).first()
+
+    if not alert:
+        return {"error": "Alert not found"}
+
+    if alert.is_acknowledged:
+        return {
+            "message": "Alert is already acknowledged",
+            "alert_id": alert.id,
+            "is_acknowledged": True
+        }
+
+    alert.is_acknowledged = True
+
+    db.commit()
+    db.refresh(alert)
+
+    return {
+        "message": "Alert acknowledged successfully",
+        "alert_id": alert.id,
+        "machine_id": alert.machine_id,
+        "is_acknowledged": alert.is_acknowledged
+    }
+
+@router.get("/saved-alerts/{machine_id}")
+def get_saved_alerts(
+    machine_id: int,
+    db: Session = Depends(get_db)
+):
+    machine = db.query(Machine).filter(
+        Machine.id == machine_id
+    ).first()
+
+    if not machine:
+        return {"error": "Machine not found"}
+
+    alerts = db.query(EnergyAlert).filter(
+        EnergyAlert.machine_id == machine_id
+    ).order_by(
+        EnergyAlert.occurred_at.desc()
+    ).all()
 
     return {
         "machine_id": machine.id,
         "machine_name": machine.name,
         "total_alerts": len(alerts),
-        "alerts": alerts
+        "acknowledged_alerts": sum(
+            1 for alert in alerts if alert.is_acknowledged
+        ),
+        "unacknowledged_alerts": sum(
+            1 for alert in alerts if not alert.is_acknowledged
+        ),
+        "alerts": [
+            {
+                "alert_id": alert.id,
+                "reading_id": alert.reading_id,
+                "alert_type": alert.alert_type,
+                "severity": alert.severity,
+                "message": alert.message,
+                "occurred_at": alert.occurred_at.isoformat(),
+                "is_acknowledged": alert.is_acknowledged
+            }
+            for alert in alerts
+        ]
     }
+
