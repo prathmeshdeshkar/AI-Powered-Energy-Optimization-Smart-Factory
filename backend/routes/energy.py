@@ -211,11 +211,11 @@ def detect_machine_anomalies(
 
     readings = db.query(EnergyReading).filter(
         EnergyReading.machine_id == machine_id,
-        EnergyReading.timestamp >= datetime(2026, 12, 1, 0, 0),
-        EnergyReading.timestamp < datetime(2026, 12, 2, 0, 0)
     ).order_by(
         EnergyReading.timestamp.asc()
-    ).all()
+    ).limit(100).all()
+
+    readings.reverse()
 
     if not readings:
         return {"error": "No energy readings found"}
@@ -223,17 +223,22 @@ def detect_machine_anomalies(
     results = []
 
     for reading in readings:
-        status = detect_anomaly(
+        detection = detect_anomaly(
+            machine_id=machine_id,
             voltage=reading.voltage,
             power_kw=reading.power_kw,
             energy_kwh=reading.energy_kwh
         )
 
+        status = detection["status"]
+        score = detection["anomaly_score"]
+
         results.append({
             "reading_id": reading.id,
             "timestamp": reading.timestamp.isoformat(),
             "power_kw": reading.power_kw,
-            "status": status
+            "status": status,
+            "anomaly_score": score
         })
 
     anomaly_count = sum(
@@ -251,6 +256,8 @@ def detect_machine_anomalies(
     }
 
 
+
+
 @router.get("/alerts/{machine_id}")
 def get_machine_alerts(
     machine_id: int,
@@ -264,30 +271,32 @@ def get_machine_alerts(
         return {"error": "Machine not found"}
 
     readings = db.query(EnergyReading).filter(
-        EnergyReading.machine_id == machine_id,
-        EnergyReading.timestamp >= datetime(2026, 12, 1, 0, 0),
-        EnergyReading.timestamp < datetime(2026, 12, 2, 0, 0)
+        EnergyReading.machine_id == machine_id
     ).order_by(
-        EnergyReading.timestamp.asc()
-    ).all()
+        EnergyReading.timestamp.desc()
+    ).limit(100).all()
 
-    saved_alerts = []
+    readings.reverse()
+
+    current_anomaly_ids = []
 
     for reading in readings:
-        status = detect_anomaly(
+        detection = detect_anomaly(
+            machine_id=machine_id,
             voltage=reading.voltage,
             power_kw=reading.power_kw,
             energy_kwh=reading.energy_kwh
         )
 
-        if status == "Anomaly":
+        if detection["status"] == "Anomaly":
+
+            current_anomaly_ids.append(reading.id)
 
             existing_alert = db.query(EnergyAlert).filter(
                 EnergyAlert.reading_id == reading.id
             ).first()
 
             if existing_alert:
-                saved_alerts.append(existing_alert)
                 continue
 
             new_alert = EnergyAlert(
@@ -301,16 +310,30 @@ def get_machine_alerts(
             )
 
             db.add(new_alert)
-            db.flush()
-
-            saved_alerts.append(new_alert)
 
     db.commit()
+
+    current_alerts = []
+
+    if current_anomaly_ids:
+        current_alerts = db.query(EnergyAlert).filter(
+            EnergyAlert.machine_id == machine_id,
+            EnergyAlert.reading_id.in_(current_anomaly_ids)
+        ).order_by(
+            EnergyAlert.occurred_at.desc()
+        ).all()
+
+    total_historical_alerts = db.query(EnergyAlert).filter(
+        EnergyAlert.machine_id == machine_id
+    ).count()
 
     return {
         "machine_id": machine.id,
         "machine_name": machine.name,
-        "total_alerts": len(saved_alerts),
+        "total_readings_checked": len(readings),
+        "current_anomalies_detected": len(current_anomaly_ids),
+        "current_alerts": len(current_alerts),
+        "historical_alerts": total_historical_alerts - len(current_alerts),
         "alerts": [
             {
                 "alert_id": alert.id,
@@ -321,7 +344,7 @@ def get_machine_alerts(
                 "occurred_at": alert.occurred_at.isoformat(),
                 "is_acknowledged": alert.is_acknowledged
             }
-            for alert in saved_alerts
+            for alert in current_alerts
         ]
     }
 

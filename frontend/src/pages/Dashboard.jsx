@@ -8,6 +8,7 @@ import {
   getEnergySummary,
   getSavedAlerts,
   acknowledgeAlert,
+  getEnergyPrediction,
 } from "../services/api";
 
 function Dashboard() {
@@ -16,13 +17,16 @@ function Dashboard() {
   const [energy, setEnergy] = useState([]);
   const [summary, setSummary] = useState({});
   const [alerts, setAlerts] = useState([]);
-
+  const [prediction, setPrediction] = useState(null);
+const [predictionError, setPredictionError] = useState("");
+const [loadingPrediction, setLoadingPrediction] = useState(false);
   const [error, setError] = useState("");
   const [alertError, setAlertError] = useState("");
 
   const [loadingAlerts, setLoadingAlerts] = useState(false);
   const [acknowledgingId, setAcknowledgingId] = useState(null);
 
+  
   const loadData = async () => {
     try {
       const [machineData, energyData, summaryData] =
@@ -36,38 +40,67 @@ function Dashboard() {
       setEnergy(energyData);
       setSummary(summaryData);
       setError("");
-
-      // Load saved alerts for the first available machine
-      // Load alerts for the selected machine
-      if (machineData.length > 0) {
-        const selectedId = machineData.some(
-          (machine) => String(machine.id) === selectedMachineId
-        )
-          ? Number(selectedMachineId)
-          : machineData[0].id;
-
-        if (String(selectedId) !== selectedMachineId) {
-          setSelectedMachineId(String(selectedId));
-        }
-
-        const alertData = await getSavedAlerts(selectedId);
-        setAlerts(alertData.alerts ?? []);
-        setAlertError("");
-      } else {
-        setAlerts([]);
-      }
     } catch (err) {
-      setError("Unable to connect to the backend API.");
+      console.error("Dashboard loading error:", err);
+      setError("Unable to load dashboard data. Check backend API.");
     }
   };
 
   useEffect(() => {
     loadData();
 
-    const interval = setInterval(loadData, 5000);
+    const interval = setInterval(() => {
+      loadData();
+    }, 5000);
 
     return () => clearInterval(interval);
   }, []);
+
+
+  useEffect(() => {
+    if (!selectedMachineId) return;
+
+    const loadSelectedAlerts = async () => {
+      try {
+        const alertData = await getSavedAlerts(
+          Number(selectedMachineId)
+        );
+        setAlerts(alertData.alerts ?? []);
+        setAlertError("");
+      } catch (err) {
+        setAlertError("Unable to load selected machine alerts.");
+      }
+    };
+
+    loadSelectedAlerts();
+  }, [selectedMachineId]);
+
+
+useEffect(() => {
+  if (!selectedMachineId) return;
+
+  const loadPrediction = async () => {
+    try {
+      setLoadingPrediction(true);
+      setPredictionError("");
+
+      const predictionData = await getEnergyPrediction(
+        Number(selectedMachineId)
+      );
+
+      setPrediction(predictionData);
+    } catch (err) {
+      console.error("Prediction error:", err);
+      setPrediction(null);
+      setPredictionError("Unable to load energy prediction.");
+    } finally {
+      setLoadingPrediction(false);
+    }
+  };
+
+  loadPrediction();
+}, [selectedMachineId]);
+
 
   const handleAcknowledge = async (alertId) => {
     try {
@@ -76,7 +109,7 @@ function Dashboard() {
 
       await acknowledgeAlert(alertId);
 
-      const machineId = machines[0]?.id;
+      const machineId = Number(selectedMachineId);
 
       if (machineId) {
         const alertData = await getSavedAlerts(machineId);
@@ -125,6 +158,63 @@ function Dashboard() {
           <h2>{machines.length}</h2>
         </div>
       </section>
+      
+
+{/* Energy Forecasting */}
+<section className="cards">
+  <div className="card">
+    <p>Latest Actual Power</p>
+    <h2>
+      {prediction
+        ? `${prediction.latest_actual_power_kw} kW`
+        : "--"}
+    </h2>
+  </div>
+
+  <div className="card">
+    <p>Predicted Power (Next 5 Min)</p>
+    <h2>
+      {prediction
+        ? `${prediction.predicted_power_kw} kW`
+        : "--"}
+    </h2>
+  </div>
+
+  <div className="card">
+    <p>Power Difference</p>
+    <h2>
+      {prediction
+        ? `${prediction.predicted_power_kw - prediction.latest_actual_power_kw > 0 ? "+" : ""}${(
+            prediction.predicted_power_kw -
+            prediction.latest_actual_power_kw
+          ).toFixed(2)} kW`
+        : "--"}
+    </h2>
+  </div>
+</section>
+
+        {loadingPrediction && (
+          <p>Generating energy prediction...</p>
+        )}
+
+        {predictionError && (
+          <p className="error">{predictionError}</p>
+        )}
+
+        {prediction && (
+          <section className="panel">
+            <h2>Energy Forecast Details</h2>
+            <p>
+              Machine: {prediction.machine_name}
+            </p>
+            <p>
+              Prediction time:{" "}
+              {new Date(prediction.prediction_for).toLocaleString()}
+            </p>
+            <p>{prediction.message}</p>
+          </section>
+        )}
+
 
       {/* Energy Chart */}
       <section className="panel">
@@ -132,8 +222,25 @@ function Dashboard() {
       </section>
 
       {/* Machine Monitoring */}
-      <section className="panel">
-        <h2>Machine Energy Monitoring</h2>
+      {/* Machine Monitoring */}
+        <section className="panel">
+          <h2>Machine Energy Monitoring</h2>
+
+          <div className="machine-selector">
+            <label htmlFor="machineSelect">Select Machine: </label>
+
+            <select
+              id="machineSelect"
+              value={selectedMachineId}
+              onChange={(e) => setSelectedMachineId(e.target.value)}
+            >
+              {machines.map((machine) => (
+                <option key={machine.id} value={String(machine.id)}>
+                  {machine.name} - {machine.department}
+                </option>
+              ))}
+            </select>
+          </div>
 
         <div className="table-wrapper">
           <table>
@@ -149,7 +256,11 @@ function Dashboard() {
             </thead>
 
             <tbody>
-              {energy.map((item, index) => {
+                {energy
+                  .filter(
+                    (item) => String(item.machine_id) === selectedMachineId
+                  )
+                  .map((item, index) => {
                 const machine = machines.find(
                   (m) => m.id === item.machine_id
                 );
