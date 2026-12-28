@@ -16,6 +16,8 @@ body {
   margin: auto;
 }
 
+/* Header */
+
 header {
   display: flex;
   justify-content: space-between;
@@ -35,7 +37,10 @@ header p {
 .live {
   color: #22c55e;
   font-size: 13px;
+  font-weight: bold;
 }
+
+/* Dashboard Cards */
 
 .cards {
   display: grid;
@@ -44,11 +49,21 @@ header p {
   margin-bottom: 30px;
 }
 
-.card, .panel {
+.card,
+.panel {
   background: #1e293b;
   border: 1px solid #334155;
   padding: 24px;
   border-radius: 12px;
+}
+
+.card {
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  border-color: #38bdf8;
 }
 
 .card p {
@@ -60,11 +75,18 @@ header p {
   color: #38bdf8;
 }
 
+.panel {
+  margin-bottom: 30px;
+}
+
 .panel h2 {
   margin-top: 0;
 }
 
+/* Tables */
+
 .table-wrapper {
+  width: 100%;
   overflow-x: auto;
 }
 
@@ -74,7 +96,8 @@ table {
   min-width: 650px;
 }
 
-th, td {
+th,
+td {
   text-align: left;
   padding: 16px;
   border-bottom: 1px solid #334155;
@@ -82,7 +105,88 @@ th, td {
 
 th {
   color: #94a3b8;
+  font-size: 13px;
+  text-transform: uppercase;
 }
+
+td {
+  font-size: 14px;
+}
+
+tbody tr:hover {
+  background: #273449;
+}
+
+/* Machine Status */
+
+.status {
+  color: #22c55e;
+  background: #14532d;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* Alert Severity */
+
+.severity-warning {
+  display: inline-block;
+  color: #fbbf24;
+  background: #78350f;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* Alert Acknowledgement */
+
+.alert-pending {
+  display: inline-block;
+  color: #fca5a5;
+  background: #7f1d1d;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.alert-acknowledged {
+  display: inline-block;
+  color: #86efac;
+  background: #14532d;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* Acknowledge Button */
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 9px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+  transition: background 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+button:disabled {
+  background: #475569;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Chart */
 
 .chart-container {
   width: 100%;
@@ -94,16 +198,17 @@ th {
   font-size: 20px;
 }
 
-.status {
-  color: #22c55e;
-  background: #14532d;
-  padding: 6px 12px;
-  border-radius: 20px;
-}
+/* Errors */
 
 .error {
   color: #f87171;
+  background: #450a0a;
+  border: 1px solid #991b1b;
+  padding: 12px;
+  border-radius: 8px;
 }
+
+/* Responsive Design */
 
 @media (max-width: 700px) {
   .dashboard {
@@ -112,5 +217,14 @@ th {
 
   .cards {
     grid-template-columns: 1fr;
+  }
+
+  header {
+    gap: 15px;
+  }
+
+  .card,
+  .panel {
+    padding: 18px;
   }
 }
