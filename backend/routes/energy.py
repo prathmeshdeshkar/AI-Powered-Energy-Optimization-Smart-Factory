@@ -42,38 +42,27 @@ def get_db():
 # Generate and save energy readings
 @router.get("/")
 def get_energy(db: Session = Depends(get_db)):
-    machines = db.query(Machine).all()
-    readings = []
+    readings = (
+        db.query(EnergyReading, Machine)
+        .join(Machine, EnergyReading.machine_id == Machine.id)
+        .order_by(EnergyReading.timestamp.desc())
+        .limit(100)
+        .all()
+    )
 
-    for machine in machines:
-        power = round(random.uniform(5, 25), 2)
-        voltage = round(random.uniform(210, 240), 2)
-        current = round(power * 1000 / voltage, 2)
-
-        reading = EnergyReading(
-            machine_id=machine.id,
-            voltage=voltage,
-            current=current,
-            power_kw=power,
-            energy_kwh=power
-        )
-
-        db.add(reading)
-
-        readings.append({
+    return [
+        {
             "machine_id": machine.id,
             "machine_name": machine.name,
-            "voltage": voltage,
-            "current": current,
-            "power_kw": power,
-            "energy_kwh": power,
+            "voltage": reading.voltage,
+            "current": reading.current,
+            "power_kw": reading.power_kw,
+            "energy_kwh": reading.energy_kwh,
             "status": machine.status,
-            "timestamp": datetime.now().isoformat()
-        })
-
-    db.commit()
-
-    return readings
+            "timestamp": reading.timestamp.isoformat()
+        }
+        for reading, machine in readings
+    ]
 
 
 # Energy summary
