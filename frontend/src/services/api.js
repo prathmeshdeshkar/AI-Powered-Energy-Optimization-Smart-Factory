@@ -22,7 +22,7 @@ export const getEnergyPrediction = async (machineId) =>
 
 // Alert APIs
 export const getSavedAlerts = async (machineId) =>
-  (await API.get(`/energy/saved-alerts/${machineId}`)).data;
+  (await API.get(`/energy/alerts/${machineId}`)).data;
 
 export const detectAndSaveAlerts = async (machineId) =>
   (await API.get(`/energy/alerts/${machineId}`)).data;

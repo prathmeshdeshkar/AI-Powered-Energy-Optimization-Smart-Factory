@@ -57,23 +57,32 @@ const [loadingPrediction, setLoadingPrediction] = useState(false);
   }, []);
 
 
+  
   useEffect(() => {
     if (!selectedMachineId) return;
 
     const loadSelectedAlerts = async () => {
       try {
+        setLoadingAlerts(true);
+        setAlertError("");
+
         const alertData = await getSavedAlerts(
           Number(selectedMachineId)
         );
+
         setAlerts(alertData.alerts ?? []);
-        setAlertError("");
       } catch (err) {
+        console.error("Alert loading error:", err);
         setAlertError("Unable to load selected machine alerts.");
+        setAlerts([]);
+      } finally {
+        setLoadingAlerts(false);
       }
     };
 
     loadSelectedAlerts();
   }, [selectedMachineId]);
+
 
 
 useEffect(() => {
