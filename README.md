@@ -6,6 +6,20 @@ An AI-assisted smart factory monitoring system designed to track machine perform
 
 This project combines real-time IoT sensor simulation, machine learning, and a web-based dashboard to demonstrate how intelligent monitoring can support industrial operations and energy optimization.
 
+## Dashboard Screenshots
+
+### Main Dashboard
+![Main Dashboard](docs/screenshots/dashboard.png)
+
+### Energy Analytics
+![Energy Analytics](docs/screenshots/energy-analytics.png)
+
+### AI Predictions
+![AI Predictions](docs/screenshots/ai-predictions.png)
+
+### Downtime and Recommendations
+![Downtime and Recommendations](docs/screenshots/downtime-recommendations.png)
+
 ## Key Features
 
 - **Real-Time Machine Monitoring:** Monitor multiple machines using simulated sensor readings.
