@@ -29,3 +29,36 @@ export const detectAndSaveAlerts = async (machineId) =>
 
 export const acknowledgeAlert = async (alertId) =>
   (await API.put(`/energy/alerts/acknowledge/${alertId}`)).data;
+
+// Downtime APIs
+
+export const getDowntimeHistory = async () =>
+  (await API.get("/downtime/")).data;
+
+export const getDowntimeAnalytics = async () =>
+  (await API.get("/downtime/analytics/summary")).data;
+
+export const getMachineAvailability = async (machineId, plannedMinutes = 480) =>
+  (await API.get(
+    `/downtime/availability/${machineId}`,
+    { params: { planned_minutes: plannedMinutes } }
+  )).data;
+
+export const startDowntime = async (machineId, reason) =>
+  (await API.post(
+    `/downtime/start/${machineId}`,
+    null,
+    { params: { reason } }
+  )).data;
+
+export const endDowntime = async (machineId) =>
+  (await API.post(`/downtime/end/${machineId}`)).data;
+
+
+// AI Failure Prediction API
+export const getLatestFailurePredictions = async () =>
+  (await API.get("/failure-predictions/latest")).data;
+
+export const getRecommendations = async () =>
+  (await API.get("/recommendations/")).data;
+
