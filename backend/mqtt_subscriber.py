@@ -101,7 +101,12 @@ def start_mqtt_subscriber():
     client.on_connect = on_connect
     client.on_message = on_message
 
-    client.connect(
+    client.reconnect_delay_set(
+        min_delay=1,
+        max_delay=30
+    )
+
+    client.connect_async(
         MQTT_BROKER,
         MQTT_PORT,
         keepalive=60

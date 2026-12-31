@@ -24,9 +24,9 @@ from sklearn.preprocessing import OneHotEncoder
 # Project paths
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-DATASET_PATH = PROJECT_ROOT / "datasets" / "ai4i2020.csv"
+DATASET_PATH = PROJECT_ROOT.parent / "datasets" / "ai4i2020.csv"
 MODEL_PATH = (
-    PROJECT_ROOT / "ml-model" / "saved_models" / "failure_model.pkl"
+    PROJECT_ROOT / "saved_models" / "failure_model.pkl"
 )
 
 
