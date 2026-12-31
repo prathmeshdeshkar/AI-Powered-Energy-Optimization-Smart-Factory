@@ -66,18 +66,30 @@ def get_energy(db: Session = Depends(get_db)):
 
 
 # Energy summary
+
+# Energy summary
 @router.get("/summary")
 def energy_summary(db: Session = Depends(get_db)):
-    machines = db.query(Machine).count()
+    machines = db.query(Machine).all()
 
-    total_power = sum(
-        reading.power_kw or 0
-        for reading in db.query(EnergyReading).all()
-    )
+    total_power = 0
+    active_machines = 0
+
+    for machine in machines:
+        latest_reading = db.query(EnergyReading).filter(
+            EnergyReading.machine_id == machine.id
+        ).order_by(
+            EnergyReading.timestamp.desc()
+        ).first()
+
+        if latest_reading:
+            total_power += latest_reading.power_kw or 0
+            active_machines += 1
 
     return {
         "total_power_kw": round(total_power, 2),
-        "machine_count": machines,
+        "machine_count": len(machines),
+        "machines_with_readings": active_machines,
         "timestamp": datetime.now().isoformat()
     }
 
@@ -201,7 +213,7 @@ def detect_machine_anomalies(
     readings = db.query(EnergyReading).filter(
         EnergyReading.machine_id == machine_id,
     ).order_by(
-        EnergyReading.timestamp.asc()
+        EnergyReading.timestamp.desc()
     ).limit(100).all()
 
     readings.reverse()

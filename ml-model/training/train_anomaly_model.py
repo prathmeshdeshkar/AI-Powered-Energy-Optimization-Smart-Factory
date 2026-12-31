@@ -43,6 +43,9 @@ SELECT
     timestamp
 FROM energy_readings
 WHERE machine_id = :machine_id
+AND ABS(
+    energy_kwh - (power_kw * 5.0 / 3600.0)
+) < 0.00001
 ORDER BY timestamp ASC
 """
 

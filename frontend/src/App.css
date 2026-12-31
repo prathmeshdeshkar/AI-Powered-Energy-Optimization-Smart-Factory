@@ -4,18 +4,18 @@
 ===================================== */
 
 :root {
-  --bg-main: #080f1d;
-  --bg-sidebar: #0b1424;
-  --bg-card: #111e31;
-  --bg-card-hover: #16263c;
-  --border: #20334c;
-  --text-primary: #f1f5f9;
-  --text-secondary: #91a4ba;
-  --blue: #38bdf8;
-  --cyan: #22d3ee;
-  --green: #22c55e;
-  --orange: #f59e0b;
-  --purple: #a78bfa;
+  --bg-main: #080F1D;
+  --bg-sidebar: #0B1730;
+  --bg-card: #111E31;
+  --bg-card-hover: #16263C;
+  --border: #203653;
+  --text-primary: #F1F5F9;
+  --text-secondary: #91A4BA;
+  --blue: #3B82F6;
+  --cyan: #60A5FA;
+  --green: #22C55E;
+  --orange: #F59E0B;
+  --purple: #A78BFA;
 }
 
 * {
@@ -70,25 +70,29 @@ select {
 }
 
 .brand-icon {
-  width: 43px;
-  height: 43px;
+  width: 46px;
+  height: 46px;
   display: grid;
   place-items: center;
-  color: var(--cyan);
-  background: #12304a;
-  border: 1px solid #245477;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  border: 1px solid #60A5FA;
   border-radius: 12px;
+  box-shadow: 0 0 18px #2563EB45;
 }
 
 .brand h2 {
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #FFFFFF;
   margin: 0 0 4px;
 }
 
 .brand span {
   font-size: 9px;
   letter-spacing: 1px;
-  color: var(--text-secondary);
+  color: #60A5FA;
 }
 
 .sidebar-label {
@@ -1503,5 +1507,407 @@ a:focus-visible {
   .dashboard-section .downtime-controls input,
   .dashboard-section .downtime-controls button {
     width: 100%;
+  }
+}
+
+/* =========================================
+   NEXORA - RESPONSIVE REFINEMENT
+   ========================================= */
+
+/* Prevent horizontal overflow */
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+.app-shell,
+.dashboard-main,
+.section-block,
+.analytics-panel,
+.forecast-panel,
+.alert-panel {
+  min-width: 0;
+}
+
+/* Large desktop */
+@media (min-width: 1400px) {
+  .dashboard-main {
+    padding: 36px 45px;
+  }
+
+  .kpi-grid {
+    gap: 22px;
+  }
+
+  .kpi-card {
+    padding: 24px;
+  }
+}
+
+/* Laptop and smaller desktop */
+@media (max-width: 1100px) {
+  .sidebar {
+    width: 215px;
+    min-width: 215px;
+  }
+
+  .dashboard-main {
+    padding: 25px 22px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-section .analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Tablet */
+@media (max-width: 850px) and (min-width: 701px) {
+  .sidebar {
+    width: 185px;
+    min-width: 185px;
+    padding: 22px 12px;
+  }
+
+  .brand {
+    gap: 8px;
+    padding-left: 3px;
+  }
+
+  .brand h2 {
+    font-size: 17px;
+  }
+
+  .brand span {
+    font-size: 8px;
+  }
+
+  .dashboard-main {
+    padding: 22px 17px;
+  }
+
+  .topbar h1 {
+    font-size: 25px;
+  }
+
+  .machine-grid,
+  .machine-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-metrics {
+    gap: 8px;
+  }
+
+  .analytics-metrics strong {
+    font-size: 12px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+  .app-shell {
+    display: block;
+    width: 100%;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    padding: 15px 14px;
+  }
+
+  .brand {
+    padding: 0 4px 15px;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding: 4px 0 9px;
+  }
+
+  .nav-link {
+    flex-shrink: 0;
+    width: max-content;
+    white-space: nowrap;
+    padding: 10px 12px;
+  }
+
+  .sidebar-label,
+  .sidebar-bottom {
+    display: none;
+  }
+
+  .dashboard-main {
+    width: 100%;
+    padding: 22px 15px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    gap: 15px;
+    margin-bottom: 25px;
+  }
+
+  .topbar h1 {
+    font-size: 23px;
+  }
+
+  .topbar-right {
+    align-items: flex-start;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+    margin-bottom: 28px;
+  }
+
+  .kpi-card {
+    padding: 14px;
+  }
+
+  .kpi-card h2 {
+    font-size: 23px;
+  }
+
+  .machine-grid,
+  .machine-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .forecast-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .alert-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .alert-summary-card {
+    padding: 11px 7px;
+    gap: 6px;
+  }
+
+  .alert-summary-card div strong {
+    font-size: 17px;
+  }
+
+  .analytics-panel,
+  .forecast-panel,
+  .alert-panel {
+    padding: 15px;
+  }
+
+  .dashboard-section {
+    padding: 17px;
+  }
+
+  .dashboard-section .analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dashboard-section .analytics-card {
+    padding: 14px;
+  }
+
+  .dashboard-section .analytics-card h2 {
+    font-size: 23px;
+  }
+
+  .machine-selector {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .machine-selector select {
+    min-width: 0;
+    max-width: 65%;
+  }
+
+  .analytics-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Keep alert table readable with horizontal scrolling */
+  .table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modern-table {
+    width: 680px;
+    min-width: 680px;
+    table-layout: auto;
+  }
+
+  .modern-table th,
+  .modern-table td {
+    padding: 10px 9px;
+    font-size: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .modern-table td:first-child {
+    white-space: nowrap;
+  }
+
+  .downtime-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .downtime-controls input,
+  .downtime-controls button {
+    width: 100%;
+  }
+
+  .dashboard-footer {
+    flex-wrap: wrap;
+  }
+}
+
+/* Small mobile */
+@media (max-width: 380px) {
+  .dashboard-main {
+    padding: 18px 11px;
+  }
+
+  .kpi-grid,
+  .dashboard-section .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .alert-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .alert-summary-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px;
+  }
+
+  .topbar h1 {
+    font-size: 21px;
+  }
+
+  .section-heading h2 {
+    font-size: 17px;
+  }
+
+  .brand h2 {
+    font-size: 18px;
+  }
+}
+
+/* Reduce animation for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px 24px;
+}
+
+.brand-logo {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  height: 75px;
+  object-fit: contain;
+}
+/* NEXORA MOBILE COLLAPSIBLE SIDEBAR */
+
+.mobile-menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 10px;
+  background: #0b1b33;
+  color: #38bdf8;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-menu-toggle {
+    display: flex;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    max-width: 85vw;
+    height: 100vh;
+    z-index: 1001;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar.sidebar-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(2px);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .topbar > div:first-of-type {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
   }
 }

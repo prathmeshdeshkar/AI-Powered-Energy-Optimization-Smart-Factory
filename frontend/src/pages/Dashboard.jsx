@@ -1,6 +1,7 @@
 
 import EnergyChart from "../components/EnergyChart";
 import { useEffect, useState } from "react";
+import nexoraLogo from "../assets/nexora-logo.png";
 
 import {
   getMachines,
@@ -22,6 +23,8 @@ import {
   Activity,
   Zap,
   Factory,
+  Menu,
+  X,
   Gauge,
   TrendingUp,
   TrendingDown,
@@ -59,7 +62,7 @@ function Dashboard() {
   const [lastUpdated, setLastUpdated] = useState(new Date());
   const [recommendations, setRecommendations] = useState([]);
   const [recommendationError, setRecommendationError] = useState("");
-  
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const loadFailurePredictions = async () => {
     try {
@@ -221,6 +224,8 @@ function Dashboard() {
         setDowntimeError("Unable to load downtime information.");
       }
     };
+
+    loadDowntimeData();
 
     const interval = setInterval(loadDowntimeData, 5000);
 
@@ -404,22 +409,22 @@ function Dashboard() {
 
       {/* SIDEBAR */}
 
-      <aside className="sidebar">
+      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
 
         <div className="brand">
-          <div className="brand-icon">
-            <Factory size={24} />
-          </div>
-
-          <div>
-            <h2>SmartFactory</h2>
-            <span>INTELLIGENCE PLATFORM</span>
-          </div>
+          <img
+            src={nexoraLogo}
+            alt="NEXORA Smart Factory Solutions"
+            className="brand-logo"
+          />
         </div>
 
         <div className="sidebar-label">WORKSPACE</div>
 
-        <nav className="sidebar-nav">
+        <nav
+            className="sidebar-nav"
+            onClick={() => setSidebarOpen(false)}
+        >
           <a href="#overview" className="nav-link active">
             <Activity size={18} />
             Overview
@@ -457,14 +462,19 @@ function Dashboard() {
           </div>
 
           <div className="sidebar-footer">
-            AI SMART FACTORY PROJECT
+            NEXORA INDUSTRIAL INTELLIGENCE
             <br />
             Version 1.0.0
           </div>
         </div>
 
       </aside>
-
+        {sidebarOpen && (
+          <div
+            className="sidebar-backdrop"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
       {/* MAIN CONTENT */}
 
       <main className="dashboard-main">
@@ -472,13 +482,20 @@ function Dashboard() {
         {/* TOP HEADER */}
 
         <header className="topbar">
-
+          <button
+            className="mobile-menu-toggle"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={sidebarOpen}
+          >
+            {sidebarOpen ? <X size={23} /> : <Menu size={23} />}
+          </button>
           <div>
             <div className="breadcrumb">
               WORKSPACE / OVERVIEW
             </div>
 
-            <h1>Factory Overview</h1>
+            <h1>NEXORA Smart Factory</h1>
 
             <p>
               Monitor energy consumption and machine performance.
@@ -1501,7 +1518,7 @@ function Dashboard() {
         {/* FOOTER */}
 
         <footer className="dashboard-footer">
-          <span>SmartFactory Intelligence Platform</span>
+          <span>NEXORA Smart Factory Solutions</span>
 
           <span>
             <Wifi size={14} />
