@@ -14,7 +14,7 @@ This project combines real-time IoT sensor simulation, machine learning, and a w
 ### Energy Analytics
 ![Energy Analytics](docs/screenshots/energy-analytics.png)
 
-### AI Predictions
+### AI Predictions With Graphical Representation
 ![AI Predictions](docs/screenshots/ai-predictions.png)
 
 ### Downtime and Recommendations
